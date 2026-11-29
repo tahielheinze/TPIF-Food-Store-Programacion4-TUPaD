@@ -1,0 +1,31 @@
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Variables de entorno sensibles (se ignora el .env, pero se sube la plantilla)
+.env
+.env.*
+!.env.example
+
+# Dependencias y compilados (Frontend)
+node_modules/
+dist/
+build/
+.pnpm-store/
+
+# Archivos de configuración de editores / IDEs
+.vscode/
+vscode/
+
+# Basura de Python y caché de ejecución (Backend)
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Archivos temporales del sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
