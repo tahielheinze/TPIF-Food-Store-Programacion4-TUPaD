@@ -6,7 +6,7 @@ Aplicacion Full Stack para gestion de pedidos de comida, construida con FastAPI,
 
 ## Recursos y Documentación
 
-- 📹 **Video de Presentación:** [Enlace al video de demostración](#)
+- 📹 **Video de Presentación:** (#https://youtu.be/DZonGOOiS9o)
 - 📝 **Documentación de la API:** Disponible en `/docs` (Swagger) y `/redoc` una vez ejecutado el backend.
 
 ---
