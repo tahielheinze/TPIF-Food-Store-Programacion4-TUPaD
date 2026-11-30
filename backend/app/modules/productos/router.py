@@ -48,7 +48,7 @@ def obtener_producto(
 def crear_producto(
     data: ProductoCreate,
     service: ProductoService = Depends(get_producto_service),
-    current_admin: Usuario = Depends(require_role(["admin"]))
+    current_admin: Usuario = Depends(require_role("admin"))
 ):
     return service.create(data)
 
@@ -58,7 +58,7 @@ def actualizar_producto(
     id: int,
     data: ProductoUpdate,
     service: ProductoService = Depends(get_producto_service),
-    current_admin: Usuario = Depends(require_role(["admin"]))
+    current_admin: Usuario = Depends(require_role("admin"))
 ):
     return service.update(id, data)
 
@@ -68,7 +68,7 @@ def actualizar_stock_producto(
     id: int,
     data: ProductoStockUpdate,
     service: ProductoService = Depends(get_producto_service),
-    current_admin: Usuario = Depends(require_role(["admin"]))
+    current_admin: Usuario = Depends(require_role("admin"))
 ):
     return service.update_stock(id, data)
 
@@ -77,6 +77,6 @@ def actualizar_stock_producto(
 def eliminar_producto(
     id: int,
     service: ProductoService = Depends(get_producto_service),
-    current_admin: Usuario = Depends(require_role(["admin"]))
+    current_admin: Usuario = Depends(require_role("admin"))
 ):
     service.delete_logico(id)

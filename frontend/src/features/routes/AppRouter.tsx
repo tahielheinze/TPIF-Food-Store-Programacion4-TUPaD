@@ -37,7 +37,7 @@ export const AppRouter: React.FC = () => {
 				</Route>
 
 				{/* Rutas Protegidas Exclusivas de Administracion */}
-				<Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+				<Route element={<ProtectedRoute requiredRole="admin" />}>
 					<Route path="/admin/resumen" element={<AdminResumenPage />} />
 					<Route path="/admin/categorias" element={<AdminCategoriasPage />} />
 					<Route path="/admin/productos" element={<AdminProductosPage />} />

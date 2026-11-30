@@ -1,14 +1,14 @@
-from collections.abc import Sequence
+from sqlmodel import Session, col, select
 
-from sqlmodel import Session, func, select
-
-from app.core.base_repository import BaseRepository
 from app.modules.productos.models import Producto
 
 
-class ProductoRepository(BaseRepository[Producto]):
+class ProductoRepository:
     def __init__(self, session: Session):
-        super().__init__(Producto, session)
+        self.session = session
+
+    def get_by_id(self, producto_id: int) -> Producto | None:
+        return self.session.get(Producto, producto_id)
 
     def search_paginados(
         self,
@@ -16,21 +16,35 @@ class ProductoRepository(BaseRepository[Producto]):
         limit: int = 20,
         search: str | None = None,
         categoria_id: int | None = None,
-        disponible: bool | None = None
-    ) -> tuple[int, Sequence[Producto]]:
+        disponible: bool | None = None,
+    ) -> tuple[int, list[Producto]]:
         query = select(Producto).where(Producto.activo == True)
 
         if search:
-            query = query.where(Producto.nombre.ilike(f"%{search}%"))
+            query = query.where(col(Producto.nombre).ilike(f"%{search}%"))
+
         if categoria_id is not None:
             query = query.where(Producto.categoria_id == categoria_id)
+
         if disponible is not None:
             query = query.where(Producto.disponible == disponible)
 
-        count_query = select(func.count()).select_from(query.subquery())
-        total = self.session.exec(count_query).one()
+        total = len(self.session.exec(query).all())
+        items = self.session.exec(query.offset(skip).limit(limit)).all()
 
-        items_query = query.offset(skip).limit(limit)
-        items = self.session.exec(items_query).all()
+        return total, list(items)
 
-        return total, items
+    def list_todos(
+        self,
+        skip: int = 0,
+        limit: int = 20,
+        search: str | None = None,
+        categoria_id: int | None = None,
+    ) -> tuple[int, list[Producto]]:
+        return self.search_paginados(
+            skip=skip, limit=limit, search=search, categoria_id=categoria_id
+        )
+
+    def add(self, producto: Producto) -> Producto:
+        self.session.add(producto)
+        return producto

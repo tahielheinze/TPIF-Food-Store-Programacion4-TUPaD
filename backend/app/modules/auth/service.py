@@ -2,64 +2,73 @@ from fastapi import HTTPException, Response, status
 
 from app.core.config import settings
 from app.core.security import create_access_token, get_password_hash, verify_password
+from app.modules.auth.schemas import TokenResponse
+from app.modules.auth.unit_of_work import AuthUnitOfWork
 from app.modules.usuarios.models import Usuario
-from app.modules.usuarios.schemas import UserCreate, UserPublic
-from app.modules.usuarios.unit_of_work import UsuarioUnitOfWork
+from app.modules.usuarios.schemas import UsuarioCreate, UsuarioRead
 
 
 class AuthService:
-    def __init__(self, uow: UsuarioUnitOfWork | None = None):
-        self.uow = uow or UsuarioUnitOfWork()
+    def __init__(self, uow: AuthUnitOfWork | None = None):
+        self.uow = uow or AuthUnitOfWork()
 
-    def register(self, user_in: UserCreate) -> UserPublic:
+    def login(
+        self,
+        username: str,
+        password: str,
+        response: Response | None = None
+    ) -> TokenResponse:
         with self.uow as uow:
-            if uow.usuarios.get_by_username(user_in.username):
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="El nombre de usuario ya se encuentra registrado"
-                )
-            if uow.usuarios.get_by_email(user_in.email):
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="El email ya se encuentra registrado"
-                )
-
-            nuevo_usuario = Usuario(
-                username=user_in.username,
-                full_name=user_in.full_name,
-                email=user_in.email,
-                hashed_password=get_password_hash(user_in.password),
-                role="user",
-                is_active=True
-            )
-            uow.usuarios.add(nuevo_usuario)
-            return UserPublic.model_validate(nuevo_usuario)
-
-    def login(self, username: str, password: str, response: Response) -> dict[str, str]:
-        with self.uow as uow:
-            user = uow.usuarios.get_by_username(username)
-            if not user or not verify_password(password, user.hashed_password):
+            usuario = uow.auth.get_by_username(username)
+            if not usuario or not verify_password(password, usuario.hashed_password):
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Credenciales incorrectas"
+                    detail="Credenciales invalidas",
                 )
-            if not user.is_active:
+            if not usuario.is_active:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Cuenta de usuario desactivada"
+                    detail="Usuario inactivo",
                 )
 
-            access_token = create_access_token(subject=user.id)
-            response.set_cookie(
-                key=settings.COOKIE_NAME,
-                value=access_token,
-                httponly=True,
-                max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-                samesite="lax",
-                secure=False
+            access_token = create_access_token(
+                subject=str(usuario.id)
             )
-            return {"message": "Login exitoso"}
 
-    def logout(self, response: Response) -> dict[str, str]:
-        response.delete_cookie(key=settings.COOKIE_NAME)
-        return {"message": "Sesion cerrada exitosamente"}
+            if response:
+                response.set_cookie(
+                    key=settings.COOKIE_NAME,
+                    value=access_token,
+                    httponly=True,
+                    samesite="lax",
+                    secure=False,
+                )
+
+            return TokenResponse(access_token=access_token, token_type="bearer")
+
+    def register(self, data: UsuarioCreate) -> UsuarioRead:
+        with self.uow as uow:
+            if uow.auth.get_by_username(data.username):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="El nombre de usuario ya se encuentra registrado",
+                )
+            if uow.auth.get_by_email(data.email):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="El correo electronico ya se encuentra registrado",
+                )
+
+            hashed_pw = get_password_hash(data.password)
+            nuevo_usuario = Usuario(
+                username=data.username,
+                email=data.email,
+                hashed_password=hashed_pw,
+                full_name=data.full_name,
+                role=getattr(data, "role", "cliente"),
+                is_active=True,
+            )
+            uow.auth.add(nuevo_usuario)
+            uow.commit()
+            uow.session.refresh(nuevo_usuario)
+            return UsuarioRead.model_validate(nuevo_usuario)

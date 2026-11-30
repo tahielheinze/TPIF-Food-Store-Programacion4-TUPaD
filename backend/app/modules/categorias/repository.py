@@ -1,19 +1,23 @@
-from collections.abc import Sequence
+from sqlmodel import Session, col, select
 
-from sqlmodel import Session, select
-
-from app.core.base_repository import BaseRepository
 from app.modules.categorias.models import Categoria
 
 
-class CategoriaRepository(BaseRepository[Categoria]):
+class CategoriaRepository:
     def __init__(self, session: Session):
-        super().__init__(Categoria, session)
+        self.session = session
+
+    def get_by_id(self, categoria_id: int) -> Categoria | None:
+        return self.session.get(Categoria, categoria_id)
 
     def get_by_nombre(self, nombre: str) -> Categoria | None:
-        statement = select(Categoria).where(Categoria.nombre == nombre)
+        statement = select(Categoria).where(col(Categoria.nombre).ilike(nombre.strip()))
         return self.session.exec(statement).first()
 
-    def get_all_activas(self) -> Sequence[Categoria]:
+    def get_all_activas(self) -> list[Categoria]:
         statement = select(Categoria).where(Categoria.activo == True)
-        return self.session.exec(statement).all()
+        return list(self.session.exec(statement).all())
+
+    def add(self, categoria: Categoria) -> Categoria:
+        self.session.add(categoria)
+        return categoria

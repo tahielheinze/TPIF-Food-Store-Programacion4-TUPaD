@@ -35,7 +35,7 @@ def obtener_categoria(
 def crear_categoria(
     data: CategoriaCreate,
     service: CategoriaService = Depends(get_categoria_service),
-    current_admin: Usuario = Depends(require_role(["admin"]))
+    current_admin: Usuario = Depends(require_role("admin"))
 ):
     return service.create(data)
 
@@ -45,7 +45,7 @@ def actualizar_categoria(
     id: int,
     data: CategoriaUpdate,
     service: CategoriaService = Depends(get_categoria_service),
-    current_admin: Usuario = Depends(require_role(["admin"]))
+    current_admin: Usuario = Depends(require_role("admin"))
 ):
     return service.update(id, data)
 
@@ -54,6 +54,6 @@ def actualizar_categoria(
 def eliminar_categoria(
     id: int,
     service: CategoriaService = Depends(get_categoria_service),
-    current_admin: Usuario = Depends(require_role(["admin"]))
+    current_admin: Usuario = Depends(require_role("admin"))
 ):
     service.delete_logico(id)

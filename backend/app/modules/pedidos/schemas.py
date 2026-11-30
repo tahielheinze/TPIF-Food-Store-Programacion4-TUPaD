@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -35,8 +36,8 @@ class PedidoRead(BaseModel):
     direccion_entrega: str
     notas: str | None = None
     total: float
-    created_at: datetime
-    updated_at: datetime
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
     items: list[DetallePedidoRead] = []
 
 
@@ -51,6 +52,7 @@ class ResumenPedidos(BaseModel):
     en_preparacion: int
     entregados: int
     cancelados: int
+    pedidos_hoy: int
     ingresos_totales: float
 
 

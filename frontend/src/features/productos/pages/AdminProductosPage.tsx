@@ -100,7 +100,7 @@ export const AdminProductosPage: React.FC = () => {
 								</tr>
 							) : (
 								productos.map((producto: Producto) => {
-									const precio = producto.precio_base ?? producto.precio ?? 0;
+									const precio = producto.precio_base ?? 0;
 									const activo =
 										producto.is_active ??
 										producto.activo ??

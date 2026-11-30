@@ -2,15 +2,19 @@ import React from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useThemeStore } from "@/shared/store/themeStore";
 import { useAuthStore } from "@/features/store/authStore";
+import { useCartStore } from "@/features/store/cartStore";
+
 
 export const Navbar: React.FC = () => {
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { darkMode, toggleTheme } = useThemeStore();
 	const { usuario, logout } = useAuthStore();
+	const vaciarCarrito = useCartStore((state) => state.vaciar);
 
 	const handleLogout = async () => {
 		await logout();
+		vaciarCarrito();
 		navigate("/login");
 	};
 

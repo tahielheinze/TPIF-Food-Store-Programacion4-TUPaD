@@ -1,73 +1,75 @@
-from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, select
 
-from app.core.base_repository import BaseRepository
 from app.modules.pedidos.models import Pedido
 from app.modules.pedidos.schemas import ResumenPedidos
 
 
-class PedidoRepository(BaseRepository[Pedido]):
+class PedidoRepository:
     def __init__(self, session: Session):
-        super().__init__(Pedido, session)
+        self.session = session
 
-    def list_by_usuario(
-        self,
-        usuario_id: int,
-        skip: int = 0,
-        limit: int = 20,
-        estado: str | None = None
-    ) -> tuple[int, Sequence[Pedido]]:
-        query = select(Pedido).where(Pedido.usuario_id == usuario_id)
-        if estado:
-            query = query.where(Pedido.estado == estado)
-
-        count_query = select(func.count()).select_from(query.subquery())
-        total = self.session.exec(count_query).one()
-
-        items_query = query.order_by(Pedido.created_at.desc()).offset(skip).limit(limit)
-        items = self.session.exec(items_query).all()
-        return total, items
+    def get_by_id(self, pedido_id: int) -> Pedido | None:
+        return self.session.get(Pedido, pedido_id)
 
     def list_todos(
-        self,
-        skip: int = 0,
-        limit: int = 20,
-        estado: str | None = None
-    ) -> tuple[int, Sequence[Pedido]]:
+        self, skip: int = 0, limit: int = 20, estado: str | None = None
+    ) -> tuple[int, list[Pedido]]:
         query = select(Pedido)
-        if estado:
-            query = query.where(Pedido.estado == estado)
+        
+        # Ignorar filtro si es nulo, vacio o comodin "TODOS"/"ALL"
+        if estado and estado.strip().upper() not in ["TODOS", "ALL", ""]:
+            query = query.where(Pedido.estado == estado.strip().upper())
 
-        count_query = select(func.count()).select_from(query.subquery())
-        total = self.session.exec(count_query).one()
+        total = len(self.session.exec(query).all())
+        items = self.session.exec(
+            query.order_by(col(Pedido.created_at).desc()).offset(skip).limit(limit)
+        ).all()
 
-        items_query = query.order_by(Pedido.created_at.desc()).offset(skip).limit(limit)
-        items = self.session.exec(items_query).all()
-        return total, items
+        return total, list(items)
+
+    def list_by_usuario(
+        self, usuario_id: int, skip: int = 0, limit: int = 20, estado: str | None = None
+    ) -> tuple[int, list[Pedido]]:
+        query = select(Pedido).where(Pedido.usuario_id == usuario_id)
+        if estado and estado.strip().upper() not in ["TODOS", "ALL", ""]:
+            query = query.where(Pedido.estado == estado.strip().upper())
+
+        total = len(self.session.exec(query).all())
+        items = self.session.exec(
+            query.order_by(col(Pedido.created_at).desc()).offset(skip).limit(limit)
+        ).all()
+
+        return total, list(items)
+
+    def add(self, pedido: Pedido) -> Pedido:
+        self.session.add(pedido)
+        return pedido
 
     def get_resumen(self) -> ResumenPedidos:
-        todos = self.session.exec(select(Pedido)).all()
-        pendientes = sum(1 for p in todos if p.estado == "PENDIENTE")
-        en_preparacion = sum(1 for p in todos if p.estado == "EN_PREPARACION")
-        entregados = sum(1 for p in todos if p.estado == "ENTREGADO")
-        cancelados = sum(1 for p in todos if p.estado == "CANCELADO")
+        pedidos = list(self.session.exec(select(Pedido)).all())
 
-        ingresos = sum(p.total for p in todos if p.estado == "ENTREGADO")
+        total_pedidos = len(pedidos)
+        pendientes = sum(1 for p in pedidos if p.estado == "PENDIENTE")
+        en_preparacion = sum(1 for p in pedidos if p.estado == "EN_PREPARACION")
+        entregados = sum(1 for p in pedidos if p.estado == "ENTREGADO")
+        cancelados = sum(1 for p in pedidos if p.estado == "CANCELADO")
 
-        hoy_inicio = datetime.now(UTC).replace(
-            hour=0, minute=0, second=0, microsecond=0
-        )
+        today_date = datetime.now(UTC).date()
         pedidos_hoy = sum(
-            1 for p in todos if p.created_at.astimezone(UTC) >= hoy_inicio
+            1 for p in pedidos
+            if p.created_at and (p.created_at.date() if hasattr(p.created_at, 'date') else p.created_at) == today_date
         )
+
+        ingresos_totales = sum(p.total for p in pedidos if p.estado == "ENTREGADO")
 
         return ResumenPedidos(
+            total_pedidos=total_pedidos,
             pendientes=pendientes,
             en_preparacion=en_preparacion,
             entregados=entregados,
             cancelados=cancelados,
             pedidos_hoy=pedidos_hoy,
-            ingresos_entregados=ingresos
+            ingresos_totales=ingresos_totales
         )

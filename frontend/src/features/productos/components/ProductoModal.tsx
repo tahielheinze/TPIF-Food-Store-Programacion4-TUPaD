@@ -22,22 +22,25 @@ export const ProductoModal: React.FC<ProductoModalProps> = ({
 }) => {
 	const [nombre, setNombre] = useState("");
 	const [descripcion, setDescripcion] = useState("");
-	const [precio, setPrecio] = useState<number | "">(0);
+	const [precioBase, setPrecioBase] = useState<number | "">(0);
 	const [stock, setStock] = useState<number | "">(0);
+	const [imagenUrl, setImagenUrl] = useState("");
 	const [categoriaId, setCategoriaId] = useState<number>(1);
 
 	useEffect(() => {
 		if (producto) {
-			setNombre(producto.nombre);
+			setNombre(producto.nombre || "");
 			setDescripcion(producto.descripcion || "");
-			setPrecio(producto.precio);
-			setStock(producto.stock);
-			setCategoriaId(producto.categoria_id);
+			setPrecioBase(producto.precio_base ?? 0);
+			setStock(producto.stock ?? 0);
+			setImagenUrl(producto.imagen_url || "");
+			setCategoriaId(producto.categoria_id || categorias[0]?.id || 1);
 		} else {
 			setNombre("");
 			setDescripcion("");
-			setPrecio(0);
+			setPrecioBase(0);
 			setStock(0);
+			setImagenUrl("");
 			setCategoriaId(categorias[0]?.id || 1);
 		}
 	}, [producto, categorias, isOpen]);
@@ -46,10 +49,12 @@ export const ProductoModal: React.FC<ProductoModalProps> = ({
 		e.preventDefault();
 		onSubmit({
 			nombre,
-			descripcion,
-			precio: Number(precio),
+			descripcion: descripcion || undefined,
+			precio_base: Number(precioBase),
 			stock: Number(stock),
+			imagen_url: imagenUrl || undefined,
 			categoria_id: Number(categoriaId),
+			disponible: true,
 		});
 		onClose();
 	};
@@ -77,12 +82,12 @@ export const ProductoModal: React.FC<ProductoModalProps> = ({
 					}
 				/>
 				<Input
-					label="Precio"
+					label="Precio Base"
 					type="number"
 					step="0.01"
-					value={precio}
+					value={precioBase}
 					onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-						setPrecio(Number(e.target.value))
+						setPrecioBase(e.target.value === "" ? "" : Number(e.target.value))
 					}
 					required
 				/>
@@ -91,9 +96,17 @@ export const ProductoModal: React.FC<ProductoModalProps> = ({
 					type="number"
 					value={stock}
 					onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-						setStock(Number(e.target.value))
+						setStock(e.target.value === "" ? "" : Number(e.target.value))
 					}
 					required
+				/>
+				<Input
+					label="URL de Imagen (opcional)"
+					value={imagenUrl}
+					onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+						setImagenUrl(e.target.value)
+					}
+					placeholder="https://..."
 				/>
 				<div className="flex flex-col gap-1.5">
 					<label className="text-xs font-semibold text-slate-700 dark:text-slate-300">

@@ -2,57 +2,65 @@ import React from "react";
 import { Categoria } from "../types/categoria.types";
 import { Button } from "@/shared/ui/Button";
 
-interface CategoriaTablaProps {
+export interface CategoriaTablaProps {
 	categorias: Categoria[];
-	onEditar: (cat: Categoria) => void;
-	onEliminar: (id: number) => void;
+	onEditar: (categoria: Categoria) => void;
+	onDesactivar: (id: number) => void;
 }
 
 export const CategoriaTabla: React.FC<CategoriaTablaProps> = ({
 	categorias,
 	onEditar,
-	onEliminar,
+	onDesactivar,
 }) => {
 	return (
-		<div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm">
-			<table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-				<thead className="bg-slate-100 dark:bg-slate-700/50 text-slate-700 dark:text-slate-200 text-xs uppercase font-bold border-b border-slate-200 dark:border-slate-700">
+		<div className="overflow-x-auto">
+			<table className="w-full text-left text-sm text-slate-700 dark:text-slate-300">
+				<thead className="bg-slate-100 dark:bg-slate-700/50 text-xs font-semibold uppercase">
 					<tr>
-						<th className="px-6 py-4">ID</th>
-						<th className="px-6 py-4">Nombre</th>
-						<th className="px-6 py-4">Descripcion</th>
-						<th className="px-6 py-4 text-right">Acciones</th>
+						<th className="p-3">ID</th>
+						<th className="p-3">Nombre</th>
+						<th className="p-3">Descripcion</th>
+						<th className="p-3 text-right">Acciones</th>
 					</tr>
 				</thead>
 				<tbody className="divide-y divide-slate-200 dark:divide-slate-700">
-					{categorias.map((cat) => (
-						<tr
-							key={cat.id}
-							className="hover:bg-slate-50 dark:hover:bg-slate-700/30"
-						>
-							<td className="px-6 py-4 font-mono text-xs">{cat.id}</td>
-							<td className="px-6 py-4 font-semibold text-slate-800 dark:text-slate-100">
-								{cat.nombre}
-							</td>
-							<td className="px-6 py-4">{cat.descripcion || "-"}</td>
-							<td className="px-6 py-4 text-right space-x-2">
-								<Button
-									variant="secondary"
-									size="sm"
-									onClick={() => onEditar(cat)}
-								>
-									Editar
-								</Button>
-								<Button
-									variant="danger"
-									size="sm"
-									onClick={() => onEliminar(cat.id)}
-								>
-									Anular
-								</Button>
+					{categorias.length === 0 ? (
+						<tr>
+							<td colSpan={4} className="p-4 text-center text-slate-500">
+								No hay categorias disponibles.
 							</td>
 						</tr>
-					))}
+					) : (
+						categorias.map((c) => (
+							<tr
+								key={c.id}
+								className="hover:bg-slate-50 dark:hover:bg-slate-700/30"
+							>
+								<td className="p-3 font-mono">#{c.id}</td>
+								<td className="p-3 font-medium text-slate-900 dark:text-slate-100">
+									{c.nombre}
+								</td>
+								<td className="p-3 text-slate-500">{c.descripcion || "-"}</td>
+								<td className="p-3 text-right space-x-2">
+									<Button
+										variant="outline"
+										size="sm"
+										onClick={() => onEditar(c)}
+									>
+										Editar
+									</Button>
+									<Button
+										variant="danger"
+										size="sm"
+										onClick={() => onDesactivar(c.id)}
+									>
+										Desactivar
+									</Button>
+								</td>
+							</tr>
+						))
+					)}
 				</tbody>
 			</table>
 		</div>

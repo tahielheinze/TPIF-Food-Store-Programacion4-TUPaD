@@ -38,6 +38,7 @@ export interface PedidosPaginados {
 }
 
 export interface ResumenPedidos {
+	total_pedidos: number;
 	pendientes: number;
 	en_preparacion: number;
 	entregados: number;

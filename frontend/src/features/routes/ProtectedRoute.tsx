@@ -3,32 +3,35 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useAuthStore } from "@/features/store/authStore";
 
 interface ProtectedRouteProps {
-	allowedRoles?: string[];
+	requiredRole?: string;
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
-	allowedRoles,
+	requiredRole,
 }) => {
 	const { usuario, cargando } = useAuthStore();
 
 	if (cargando) {
 		return (
-			<div className="min-h-screen flex items-center justify-center bg-[#f7f7f2] dark:bg-slate-900">
-				<div className="text-center">
-					<div className="w-12 h-12 border-4 border-slate-900 dark:border-white border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-					<p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-						Verificando sesion...
-					</p>
-				</div>
+			<div className="flex justify-center items-center h-64">
+				<p className="text-slate-500 font-medium">
+					Verificando autorizacion...
+				</p>
 			</div>
 		);
 	}
 
+	// Sin sesion iniciada -> redirige al login
 	if (!usuario) {
 		return <Navigate to="/login" replace />;
 	}
 
-	if (allowedRoles && !allowedRoles.includes(usuario.role)) {
+	// Normalizacion del rol (soporta tanto 'role' como 'rol')
+	const userRole =
+		usuario.role || (usuario as unknown as { rol?: string }).rol || "";
+
+	// Si se exige rol administrativo y el usuario no lo posee -> redirige a 403
+	if (requiredRole && userRole.toLowerCase() !== requiredRole.toLowerCase()) {
 		return <Navigate to="/unauthorized" replace />;
 	}
 

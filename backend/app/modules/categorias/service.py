@@ -1,5 +1,6 @@
 from fastapi import HTTPException, status
 
+from app.modules.categorias.models import Categoria
 from app.modules.categorias.schemas import (
     CategoriaCreate,
     CategoriaRead,
@@ -17,13 +18,13 @@ class CategoriaService:
             categorias = uow.categorias.get_all_activas()
             return [CategoriaRead.model_validate(c) for c in categorias]
 
-    def get_by_id(self, id: int) -> CategoriaRead:
+    def get_by_id(self, categoria_id: int) -> CategoriaRead:
         with self.uow as uow:
-            categoria = uow.categorias.get_by_id(id)
+            categoria = uow.categorias.get_by_id(categoria_id)
             if not categoria or not categoria.activo:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
-                    detail="Categoria no encontrada"
+                    detail="Categoria no encontrada",
                 )
             return CategoriaRead.model_validate(categoria)
 
@@ -33,45 +34,48 @@ class CategoriaService:
             if existente:
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
-                    detail="El nombre de la categoria ya existe"
+                    detail=f"Ya existe una categoria con el nombre '{data.nombre}'",
                 )
-            from app.modules.categorias.models import Categoria
-            nueva = Categoria(
-                nombre=data.nombre,
-                descripcion=data.descripcion,
-                activo=True
-            )
+
+            nueva = Categoria(**data.model_dump())
             uow.categorias.add(nueva)
+            uow.commit()
+            uow.session.refresh(nueva)
             return CategoriaRead.model_validate(nueva)
 
-    def update(self, id: int, data: CategoriaUpdate) -> CategoriaRead:
+    def update(self, categoria_id: int, data: CategoriaUpdate) -> CategoriaRead:
         with self.uow as uow:
-            categoria = uow.categorias.get_by_id(id)
+            categoria = uow.categorias.get_by_id(categoria_id)
             if not categoria or not categoria.activo:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
-                    detail="Categoria no encontrada"
+                    detail="Categoria no encontrada",
                 )
-            if data.nombre is not None and data.nombre != categoria.nombre:
+
+            if data.nombre and data.nombre.strip().lower() != categoria.nombre.lower():
                 existente = uow.categorias.get_by_nombre(data.nombre)
                 if existente:
                     raise HTTPException(
                         status_code=status.HTTP_409_CONFLICT,
-                        detail="El nombre de la categoria ya existe"
+                        detail=f"Ya existe una categoria con el nombre '{data.nombre}'",
                     )
-                categoria.nombre = data.nombre
-            if data.descripcion is not None:
-                categoria.descripcion = data.descripcion
+
+            for field, val in data.model_dump(exclude_unset=True).items():
+                setattr(categoria, field, val)
+
             uow.categorias.add(categoria)
+            uow.commit()
+            uow.session.refresh(categoria)
             return CategoriaRead.model_validate(categoria)
 
-    def delete_logico(self, id: int) -> None:
+    def delete_logico(self, categoria_id: int) -> None:
         with self.uow as uow:
-            categoria = uow.categorias.get_by_id(id)
-            if not categoria or not categoria.activo:
+            categoria = uow.categorias.get_by_id(categoria_id)
+            if not categoria:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
-                    detail="Categoria no encontrada"
+                    detail="Categoria no encontrada",
                 )
             categoria.activo = False
             uow.categorias.add(categoria)
+            uow.commit()
